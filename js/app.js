@@ -130,30 +130,48 @@ function startValley() {
       g.stroke();
     }
   });
-  var flowerTex = canvasTex(128, 128, function (g) {
-    g.clearRect(0, 0, 128, 128);
-    for (var i = 0; i < 26; i++) {
-      var bx = 18 + rand() * 92, top = 26 + rand() * 58, lean = (rand() - 0.5) * 22;
-      g.strokeStyle = '#44622c'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(bx, 128); g.quadraticCurveTo(bx + lean * 0.4, 90, bx + lean, top); g.stroke();
-      var fx = bx + lean, fy = top;
-      g.fillStyle = '#f5f1e4';
-      for (var p = 0; p < 6; p++) {
-        var a = (p / 6) * Math.PI * 2;
-        g.beginPath();
-        g.ellipse(fx + Math.cos(a) * 5.2, fy + Math.sin(a) * 5.2, 5.4, 3.4, a, 0, Math.PI * 2);
-        g.fill();
+  // One flower species per texture: stems/leaves stay green, petals carry the
+  // species colour, so instance tint is only used for brightness variation.
+  function makeFlowerTex(petal, petalEdge, centre) {
+    return canvasTex(128, 128, function (g) {
+      g.clearRect(0, 0, 128, 128);
+      for (var i = 0; i < 42; i++) {
+        var bx = 10 + rand() * 108, top = 16 + rand() * 66, lean = (rand() - 0.5) * 26;
+        g.strokeStyle = rand() < 0.5 ? '#3f5e29' : '#4d6f31'; g.lineWidth = 1.8;
+        g.beginPath(); g.moveTo(bx, 128); g.quadraticCurveTo(bx + lean * 0.4, 92, bx + lean, top); g.stroke();
+        var fx = bx + lean, fy = top, r = 3.6 + rand() * 3.4;
+        if (rand() < 0.14) { // closed bud
+          g.fillStyle = petalEdge;
+          g.beginPath(); g.ellipse(fx, fy, r * 0.55, r * 0.85, lean * 0.02, 0, Math.PI * 2); g.fill();
+          continue;
+        }
+        var petals = 5 + ((rand() * 3) | 0);
+        for (var p = 0; p < petals; p++) {
+          var a = (p / petals) * Math.PI * 2 + rand() * 0.3;
+          g.fillStyle = rand() < 0.35 ? petalEdge : petal;
+          g.beginPath();
+          g.ellipse(fx + Math.cos(a) * r * 0.95, fy + Math.sin(a) * r * 0.95, r, r * 0.62, a, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.fillStyle = centre;
+        g.beginPath(); g.arc(fx, fy, r * 0.55, 0, Math.PI * 2); g.fill();
       }
-      g.fillStyle = '#e8b23a';
-      g.beginPath(); g.arc(fx, fy, 3.4, 0, Math.PI * 2); g.fill();
-    }
-    // a few leaves at the base
-    g.fillStyle = 'rgba(74,104,46,0.95)';
-    for (var j = 0; j < 16; j++) {
-      var lx = 10 + rand() * 108;
-      g.beginPath(); g.ellipse(lx, 112 + rand() * 12, 9, 3.4, (rand() - 0.5) * 1.2, 0, Math.PI * 2); g.fill();
-    }
-  });
+      // leaves at the base
+      for (var j = 0; j < 22; j++) {
+        g.fillStyle = rand() < 0.5 ? 'rgba(66,96,42,0.95)' : 'rgba(84,116,50,0.95)';
+        var lx = 6 + rand() * 116;
+        g.beginPath(); g.ellipse(lx, 106 + rand() * 18, 10, 3.6, (rand() - 0.5) * 1.3, 0, Math.PI * 2); g.fill();
+      }
+    });
+  }
+  var flowerTexes = [
+    makeFlowerTex('#f7f2e2', '#e9dfc6', '#e8b23a'),  // white daisy
+    makeFlowerTex('#ffd23e', '#f2a81e', '#b45f16'),  // yellow
+    makeFlowerTex('#ffb7c9', '#f28bb0', '#fff3d6'),  // pink
+    makeFlowerTex('#b388e8', '#8f5fd6', '#ffd95e'),  // purple
+    makeFlowerTex('#ff7a45', '#e64e2e', '#ffe27a'),  // red-orange poppy
+    makeFlowerTex('#93a8e8', '#6f87d8', '#fff3d6')   // blue cornflower
+  ];
   var logTex = canvasTex(512, 512, function (g) {
     g.fillStyle = '#4a3826'; g.fillRect(0, 0, 512, 512);
     var rows = 9, rh = 512 / rows;
@@ -700,32 +718,70 @@ function startValley() {
   })();
   reflHide.push(grassMesh);
 
-  var flowerMesh = (function () {
-    var spots = scatter(isSoftware ? 550 : 1100, function () {
-      var x = (rand() * 2 - 1) * 52, z = 24 + rand() * 56;
+  // A field of flowers: dense instanced cards across the meadow, shore ring
+  // and cabin clearing, species chosen by patch noise so colours drift in
+  // drifts like a real wildflower field instead of confetti.
+  var flowerMeshes = (function () {
+    var perSpecies = flowerTexes.map(function () { return []; });
+    var total = isSoftware ? 4200 : 14000;
+    var placed = 0, tries = 0;
+    while (placed < total && tries < total * 30) {
+      tries++;
+      var x, z, r = rand();
+      if (r < 0.66) {            // foreground meadow, biased toward the camera
+        x = (rand() * 2 - 1) * 60;
+        z = 19 + Math.pow(rand(), 0.82) * 66;
+      } else if (r < 0.87) {     // shore ring where the grass grows
+        var a = rand() * Math.PI * 2, d = 1.015 + rand() * 0.27;
+        x = LAKE.x + Math.cos(a) * LAKE.rx * d;
+        z = LAKE.z + Math.sin(a) * LAKE.rz * d;
+      } else {                   // cabin clearing fringe + forest-edge clearings
+        var ca = rand() * Math.PI * 2, cd = 8 + rand() * 15;
+        x = CABIN.x + Math.cos(ca) * cd; z = CABIN.z + Math.sin(ca) * cd;
+        if (rand() < 0.45) { x = (rand() * 2 - 1) * 76; z = -34 + rand() * 78; }
+      }
       var h = heightAt(x, z);
-      if (h < 0.3 || h > 15) return null;
-      if (fbm(x * 0.05 + 3, z * 0.05, 3) < 0.46) return null; // flower drifts, not uniform
-      return { x: x, y: h - 0.04, z: z };
+      if (h < 0.35 || h > 14) continue;
+      if (lakeDist(x, z) < 1.01) continue;                       // not in the lake
+      if (Math.hypot(x - CABIN.x, z - CABIN.z) < 7.5) continue;  // not in the cabin
+      if (slopeAt(x, z) > 0.6) continue;                         // not on cliff walls
+      // patchiness: dense carpet inside drifts, sparse gaps between them
+      var drift = fbm(x * 0.035 + 3, z * 0.035, 3);
+      if (drift < 0.30 && rand() < 0.62) continue;
+      // species by a second patch field, jittered so drift edges mix
+      var patch = fbm(x * 0.045 + 11, z * 0.045 - 7, 3) + (rand() - 0.5) * 0.22;
+      var si = Math.max(0, Math.min(flowerTexes.length - 1,
+        Math.floor(patch * flowerTexes.length)));
+      perSpecies[si].push({ x: x, y: h - 0.04, z: z });
+      placed++;
+    }
+    var geo = crossedPlanes(2);
+    return perSpecies.map(function (spots, si) {
+      var mat = new THREE.MeshStandardMaterial({
+        map: flowerTexes[si], alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9
+      });
+      mat.onBeforeCompile = function (shader) {
+        injectWorldPos(shader); injectSSS(shader, 0.85); injectSway(shader, 0.05);
+      };
+      mat.customProgramCacheKey = function () { return 'flower' + si; };
+      var mesh = new THREE.InstancedMesh(geo, mat, Math.max(spots.length, 1));
+      spots.forEach(function (p, i) {
+        var s = 0.34 + Math.pow(rand(), 1.35) * 0.5;   // varied heights, below firefly glow
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set((rand() - 0.5) * 0.14, rand() * Math.PI, (rand() - 0.5) * 0.14);
+        dummy.scale.set(s * 1.7, s, s * 1.7);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+        tmpCol.setHSL(0, 0, 0.8 + rand() * 0.2);          // brightness variation only
+        mesh.setColorAt(i, tmpCol);
+      });
+      mesh.count = spots.length;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      reflHide.push(mesh);
+      return mesh;
     });
-    var mat = new THREE.MeshStandardMaterial({ map: flowerTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
-    mat.onBeforeCompile = function (shader) { injectWorldPos(shader); injectSSS(shader, 0.7); injectSway(shader, 0.05); };
-    mat.customProgramCacheKey = function () { return 'flower'; };
-    var mesh = new THREE.InstancedMesh(crossedPlanes(2), mat, spots.length);
-    var tints = [0xffffff, 0xffd95e, 0xc9a7eb, 0xffb7c9, 0xfff3d6];
-    spots.forEach(function (p, i) {
-      var s = 0.42 + rand() * 0.45;
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, rand() * Math.PI, 0);
-      dummy.scale.set(s * 1.6, s, s * 1.6);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-      mesh.setColorAt(i, tmpCol.set(tints[(rand() * tints.length) | 0]));
-    });
-    scene.add(mesh);
-    return mesh;
   })();
-  reflHide.push(flowerMesh);
 
   (function buildStones() {
     var spots = scatter(320, function () {

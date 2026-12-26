@@ -2,8 +2,8 @@
 
 A small first-person game set in a realistic, code-only three.js mountain
 valley: a reflective lake, cliff waterfall, alpha-cut pine forest, snowy
-ridged mountains, a log cabin with glowing windows, a dock, and a flower
-meadow. No models, no texture files — every texture is drawn in code.
+ridged mountains, a log cabin with glowing windows, a dock, and a dense field of wildflowers
+(white, yellow, pink, purple, poppy and cornflower drifts). No models, no texture files — every texture is drawn in code.
 
 Twenty glowing fireflies are hidden around the lake — in the meadow, the
 pine forest, by the cabin and dock, and under the waterfall. Find them all
