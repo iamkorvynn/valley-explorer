@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Valley Explorer — Collect 20 Fireflies</title>
+<meta name="description" content="A small first-person game in a realistic code-only 3D valley. Find 20 glowing fireflies before dusk settles over the lake." />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div id="scene" aria-label="First-person 3D valley game: a lake below snowy mountains, pine forest, cliff waterfall and log cabin."></div>
+<div class="vignette"></div>
+<div id="flash" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div class="hud-pill" id="countPill"><span class="dot" aria-hidden="true"></span><span id="count">0 / 20</span></div>
+  <div class="hud-pill" id="timerPill"><span id="timer">0:00</span></div>
+  <div class="hud-pill" id="bestPill" hidden>Best <span id="best">—</span></div>
+</div>
+<div id="crosshair" hidden aria-hidden="true"></div>
+<div id="toast" hidden aria-live="polite"></div>
+
+<div id="joystick" hidden aria-label="Move joystick"><div id="stick"></div></div>
+<button type="button" id="sprintBtn" hidden aria-pressed="false">Sprint</button>
+
+<section id="startScreen" class="overlay">
+  <div class="card">
+    <p class="eyebrow">A small game in the valley</p>
+    <h1>Valley Explorer</h1>
+    <p class="sub">Twenty fireflies are hiding around the lake — in the meadow, the pine forest, by the cabin and dock, and under the waterfall. Find them all as the light fades toward dusk.</p>
+    <ul class="howto">
+      <li><strong>Move</strong> WASD / arrow keys · <strong>Look</strong> mouse (click to lock) or drag</li>
+      <li><strong>Sprint</strong> hold Shift</li>
+      <li><strong>Touch</strong> left joystick to move, drag right side to look</li>
+      <li>Walk into a firefly to collect it. Deep water and steep rock will turn you back.</li>
+    </ul>
+    <button type="button" id="startBtn" class="primary" disabled>Growing the valley…</button>
+    <p class="best-line" id="startBest" hidden></p>
+  </div>
+</section>
+
+<section id="winScreen" class="overlay" hidden>
+  <div class="card">
+    <p class="eyebrow">All 20 fireflies found</p>
+    <h1>The valley glows</h1>
+    <p class="sub">You found every firefly before full dark.</p>
+    <p class="win-time">Time <strong id="winTime">0:00</strong></p>
+    <p class="best-line" id="winBest"></p>
+    <button type="button" id="againBtn" class="primary">Play again</button>
+  </div>
+</section>
+
+<div id="loading"><div><div class="t">Growing the valley</div><div class="s">Displacing mountains, planting pines, filling the lake…</div></div></div>
+<div id="error" role="alert"></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
